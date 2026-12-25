@@ -10,7 +10,7 @@ public class AudioClipSound extends Sound {
     protected ResourceLocation location;
 
     public AudioClipSound(ResourceLocation location, float volume, float pitch, int weight, Type type, boolean stream, boolean preload, int attenuationDistance) {
-        super("", ConstantFloat.of(volume), ConstantFloat.of(pitch), weight, type, stream, preload, attenuationDistance);
+        super(location, ConstantFloat.of(volume), ConstantFloat.of(pitch), weight, type, stream, preload, attenuationDistance);
         this.location = location;
     }
 
@@ -20,7 +20,7 @@ public class AudioClipSound extends Sound {
     }
 
     @Override
-    public ResourceLocation getPath() {
+    public @NotNull ResourceLocation getPath() {
         return this.location;
     }
 

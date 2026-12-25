@@ -3,34 +3,32 @@ package de.keksuccino.auudio.audio;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Overlay;
 import net.minecraft.sounds.SoundSource;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 public class AudioHandler {
 
     private static final Logger LOGGER = LogManager.getLogger("auudio/AudioHandler");
 
-    private static List<AudioClip> clips = new ArrayList<>();
+    private static final List<AudioClip> clips = new CopyOnWriteArrayList<>();
 
-    private static List<AudioClip> wasPlayingLastTick = new ArrayList<>();
+    private static final List<AudioClip> wasPlayingLastTick = new ArrayList<>();
 
-    public static List<Runnable> postReloadingTasks = new ArrayList<>();
+    public static final List<Runnable> postReloadingTasks = new ArrayList<>();
     private static boolean reloaded = false;
 
     protected static Overlay lastOverlay = null;
 
     public static void init() {
-
-        MinecraftForge.EVENT_BUS.register(new AudioHandler());
-
+        NeoForge.EVENT_BUS.register(new AudioHandler());
         LOGGER.info("Initialized!");
-
     }
 
     public static void registerAudioClip(AudioClip clip) {
@@ -40,21 +38,20 @@ public class AudioHandler {
     }
 
     public static void unregisterAudioClip(AudioClip clip) {
-        if (clips.contains(clip)) {
-            clip.destroy();
-        }
+        clips.remove(clip);
+        wasPlayingLastTick.remove(clip);
     }
 
     public static void updateVolumes() {
-        Minecraft.getInstance().getSoundManager().updateSourceVolume(SoundSource.MASTER, Minecraft.getInstance().options.getSoundSourceVolume(SoundSource.MASTER));
+        Minecraft.getInstance().getSoundManager().updateSourceVolume(
+                SoundSource.MASTER,
+                Minecraft.getInstance().options.getSoundSourceVolume(SoundSource.MASTER)
+        );
     }
 
     @SubscribeEvent
-    public void onClientTick(TickEvent.ClientTickEvent e) {
-
+    public void onClientTick(ClientTickEvent.Post e) {
         for (AudioClip c : clips) {
-
-            //Handle looping
             if (c.isLooping() && wasPlayingLastTick.contains(c)) {
                 if (!c.playing() && (c.channel != null) && !c.paused()) {
                     c.stop();
@@ -67,7 +64,6 @@ public class AudioHandler {
             } else if (!wasPlayingLastTick.contains(c)) {
                 wasPlayingLastTick.add(c);
             }
-
         }
 
         if ((lastOverlay != null) && (Minecraft.getInstance().getOverlay() == null)) {
@@ -84,7 +80,6 @@ public class AudioHandler {
             reloaded = false;
         }
         lastOverlay = Minecraft.getInstance().getOverlay();
-
     }
 
 }

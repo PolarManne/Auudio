@@ -4,28 +4,57 @@ import de.keksuccino.auudio.audio.AudioClip;
 import de.keksuccino.auudio.input.CharacterFilter;
 import net.minecraft.resources.ResourceLocation;
 
-public class ExternalSoundResourceLocation extends ResourceLocation {
+import javax.annotation.Nullable;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 
-    protected String soundPath;
-    protected AudioClip.SoundType soundType;
+public final class ExternalSoundResourceLocation {
 
-    public ExternalSoundResourceLocation(String soundPath, AudioClip.SoundType soundType) {
-        super("", filterName(soundPath));
-        this.soundPath = soundPath;
-        this.soundType = soundType;
+    private static final Map<ResourceLocation, Entry> REGISTRY = new ConcurrentHashMap<>();
+    private static final AtomicLong ID_COUNTER = new AtomicLong(0);
+
+    private ExternalSoundResourceLocation() {
     }
 
-    @Override
-    public String getPath() {
-        return this.soundPath;
+    public static ResourceLocation create(String soundPath, AudioClip.SoundType soundType) {
+        String sanitized = filterName(soundPath);
+        if (sanitized.isEmpty()) {
+            sanitized = "sound";
+        }
+        String path = "external/" + ID_COUNTER.incrementAndGet() + "_" + Integer.toHexString(soundPath.hashCode()) + "_" + sanitized;
+        ResourceLocation location = ResourceLocation.fromNamespaceAndPath("auudio", path);
+        REGISTRY.put(location, new Entry(soundPath, soundType));
+        return location;
     }
 
-    public AudioClip.SoundType getSoundType() {
-        return soundType;
+    public static boolean isExternal(@Nullable ResourceLocation location) {
+        return location != null && REGISTRY.containsKey(location);
+    }
+
+    @Nullable
+    public static String getSoundPath(@Nullable ResourceLocation location) {
+        Entry entry = location != null ? REGISTRY.get(location) : null;
+        return entry != null ? entry.soundPath() : null;
+    }
+
+    @Nullable
+    public static AudioClip.SoundType getSoundType(@Nullable ResourceLocation location) {
+        Entry entry = location != null ? REGISTRY.get(location) : null;
+        return entry != null ? entry.soundType() : null;
+    }
+
+    public static void unregister(@Nullable ResourceLocation location) {
+        if (location != null) {
+            REGISTRY.remove(location);
+        }
     }
 
     public static String filterName(String name) {
         return CharacterFilter.getBasicFilenameCharacterFilter().filterForAllowedChars(name);
+    }
+
+    private record Entry(String soundPath, AudioClip.SoundType soundType) {
     }
 
 }

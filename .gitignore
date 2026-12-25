@@ -1,0 +1,26 @@
+# Gradle & Java
+.gradle/
+build/
+bin/
+*.class
+hs_err_pid*
+
+# Minecraft Forge / NeoForge runtime
+run/
+run-data/
+logs/
+crash-reports/
+
+# IDEs & tooling
+.idea/
+*.iml
+.vscode/
+.qodo/
+.project
+.classpath
+.settings/
+
+# OS files
+Thumbs.db
+desktop.ini
+.DS_Store
